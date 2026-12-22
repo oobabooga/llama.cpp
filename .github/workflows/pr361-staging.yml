@@ -1,0 +1,54 @@
+name: PR 361 staging
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+concurrency:
+  group: pr361-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the published release source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download b13171-mix-036ab38 -R unslothai/llama.cpp -p llama.cpp-source-b13171-mix-036ab38.tar.gz
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6.0.0
+        with:
+          name: app-source-b13171-mix-036ab38
+          path: llama.cpp-source-b13171-mix-036ab38.tar.gz
+          if-no-files-found: error
+
+  cpu:
+    needs: source
+    uses: ./.github/workflows/unsloth-prebuilt-cpu.yml
+    with:
+      tag: b13171-mix-036ab38
+      repo: unslothai/llama.cpp
+      source_artifact: app-source-b13171-mix-036ab38
+
+  cuda-windows-arm64:
+    needs: source
+    uses: ./.github/workflows/unsloth-prebuilt-cuda-windows-arm64.yml
+    with:
+      tag: b13171-mix-036ab38
+      commit: 368fbb7301827e01c054f4d4613204390272a75f
+      repo: unslothai/llama.cpp
+      source_artifact: app-source-b13171-mix-036ab38
+
+  rocm:
+    needs: source
+    uses: ./.github/workflows/unsloth-prebuilt-rocm.yml
+    with:
+      tag: b13171-mix-036ab38
+      repo: unslothai/llama.cpp
+      source_artifact: app-source-b13171-mix-036ab38
+      matrix: '{"gfx_target":["gfx103X"]}'
+      windows_matrix: '{"include":[{"gfx_target":"gfx1151","slice":0,"slices":1}]}'
